@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   W, H, PIECES, pieceById, makePuzzle, tryPlace, rotate, mirror, FLIP_LEVEL,
-  loadSave, writeSave, rightSound, wrongSound, winSound, tone, speak,
+  loadSave, writeSave, rightSound, wrongSound, winSound, tone, playLine, track,
 } from './game.js';
 import { Board, PieceBalls } from './Board.jsx';
 import Kotten from './Kotten.jsx';
@@ -53,6 +53,9 @@ export default function App() {
       kind: '',
     });
     setScreen('play');
+    track('level', level);
+    track('round_start');
+    later('line', () => playLine(level === FLIP_LEVEL ? 'flip-ny' : 'start'), 350);
   }
 
   const allowFlip = !!puzzle?.allowFlip;
@@ -70,6 +73,7 @@ export default function App() {
     if (!id || !puzzle) return;
     setHint(new Set(puzzle.solution[id].map(([x, y]) => y * W + x)));
     if (!free) setHintsUsed(h => h + 1);
+    if (!free) track('hint');
     later('hint', () => setHint(new Set()), 2600);
   }
 
@@ -89,14 +93,15 @@ export default function App() {
   function onTap(x, y, id = sel) {
     const i = y * W + x, c = cells[i];
     if (c) {
-      if (c.locked) { say('Den biten sitter fast – bygg runt den!', ''); tone([[330, .1]], save.sound); return; }
+      if (c.locked) { say('Den biten sitter fast – bygg runt den!', ''); playLine('fast'); tone([[330, .1]], save.sound); return; }
       setPlaced(p => { const n = { ...p }; delete n[c.id]; return n; });
       setSel(c.id);
       tone([[440, .08]], save.sound);
       say('Biten är tillbaka i fickan.', '');
+      playLine('tillbaka');
       return;
     }
-    if (!id) { say('Dra en bit till asken – eller tryck på en bit och sen på asken.', ''); return; }
+    if (!id) { say('Dra en bit till asken – eller tryck på en bit och sen på asken.', ''); playLine('hjalp'); return; }
     const occupied = new Set(cells.map((v, j) => (v ? j : -1)).filter(j => j >= 0));
     const abs = tryPlace(shapes[id], x, y, occupied);
     if (!abs) {
@@ -105,6 +110,7 @@ export default function App() {
       setFlash(i); later('flash', () => setFlash(null), 600);
       setMood('fel'); later('mood', () => setMood('glad'), 1200);
       say('Nästan! ✗ Tryck på biten för att vrida ↻' + (allowFlip ? ', eller håll kvar för att vända ⇄.' : '.'), 'bad');
+      playLine(allowFlip ? 'fel-vand' : 'fel');
       if (fails.current % 3 === 0) showHint(id, true);
       return;
     }
@@ -120,8 +126,11 @@ export default function App() {
       winSound(save.sound);
       later('win', () => setScreen('win'), 700);
       say('Alla kulor på plats! ✓', 'good');
+      playLine('klart');
+      track('round_done', 100);
     } else {
       say(`Snyggt! ✓ ${puzzle.hidden.length - Object.keys(next).length} bitar kvar.`, 'good');
+      playLine('bra');
     }
   }
 
@@ -141,9 +150,11 @@ export default function App() {
         setShapes(s => ({ ...s, [id]: mirror(s[id]) }));
         tone([[500, .08], [400, .08]], save.sound);
         say('Vänd! ⇄', 'good');
+        playLine('van');
       } else {
         tone([[330, .1]], save.sound);
         say(`Vänd ⇄ låses upp på pussel ${FLIP_LEVEL}. Just nu: vrid genom att tryck!`, '');
+        playLine('van-las');
       }
     }, 450);
   }
@@ -169,7 +180,7 @@ export default function App() {
     if (cancelled || d.flipped) return;
     if (d.moved) {
       const { x, y } = boardCellAt(e.clientX, e.clientY);
-      if (x == null || y == null) { say('Släpp biten på den vita asken!', ''); return; }
+      if (x == null || y == null) { say('Släpp biten på den vita asken!', ''); playLine('vart'); return; }
       onTap(x, y, d.id);
     } else {
       setShapes(s => ({ ...s, [d.id]: rotate(s[d.id]) }));
@@ -180,7 +191,7 @@ export default function App() {
   const toggleSound = () => {
     const s = { ...save, sound: !save.sound };
     setSave(s); writeSave(s);
-    if (s.sound) tone([[660, .1]], true);
+    if (s.sound) tone([[660, .1]], true); else track('sound_off');
   };
   const levelName = n => (n > 9 ? `Mästarpussel ${n - 9}` : `Pussel ${n}`);
   const starsWin = Math.max(1, 3 - hintsUsed);
@@ -198,7 +209,7 @@ export default function App() {
       </div>
       <p className="howto">
         {helpText}
-        <button className="chip" onClick={() => speak(helpText)} aria-label="Läs upp instruktionen">🗣️</button>
+        <button className="chip" onClick={() => playLine(save.level >= FLIP_LEVEL ? 'hjalp' : 'hur', helpText)} aria-label="Läs upp instruktionen">🗣️</button>
       </p>
     </main>
   );
@@ -240,7 +251,7 @@ export default function App() {
           <strong>{levelName(puzzle.level)}</strong>
           <span>Kvar: {remaining.length} bitar</span>
         </div>
-        <button className="chip" onClick={() => { showHint(sel || remaining[0]); say('Titta – där kan en bit ligga!', ''); }}>💡 Ledtråd</button>
+        <button className="chip" onClick={() => { showHint(sel || remaining[0]); say('Titta – där kan en bit ligga!', ''); playLine('hint'); }}>💡 Ledtråd</button>
         <button className="chip" onClick={toggleSound} aria-label="Ljud på eller av">{save.sound ? '🔊' : '🔇'}</button>
         <button className="chip" onClick={() => setScreen('start')} aria-label="Till startsidan">🏠</button>
       </header>
@@ -251,7 +262,7 @@ export default function App() {
         <div className="side">
           <div className="controls">
             <span className="tip">👆 Tryck = vrid ↻{allowFlip ? ' · Håll kvar = vänd ⇄' : ''}</span>
-            <button className="chip" onClick={() => speak('Dra en bit till asken. Tryck på biten för att vrida den.' + (allowFlip ? ' Håll fingret kvar för att vända den.' : ''))} aria-label="Läs upp hjälpen">🗣️</button>
+            <button className="chip" onClick={() => playLine(allowFlip ? 'hjalp' : 'hur')} aria-label="Läs upp hjälpen">🗣️</button>
           </div>
           <div className="traybox" role="listbox" aria-label="Bitar att lägga">
             {remaining.map(id => (

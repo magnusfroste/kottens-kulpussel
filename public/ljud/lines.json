@@ -1,0 +1,16 @@
+[
+  { "id": "hur", "text": "Dra bitarna till den vita asken med fingret. Tryck på en bit för att vrida den. Fyll alla hål!" },
+  { "id": "hjalp", "text": "Dra en bit till asken. Tryck på biten för att vrida den. Håll fingret kvar för att vända den." },
+  { "id": "start", "text": "De prickade bitarna sitter fast. Dra resten till asken!" },
+  { "id": "flip-ny", "text": "Nu kan du vända bitar! Håll fingret kvar på en bit." },
+  { "id": "fel", "text": "Nästan! Tryck på biten för att vrida den." },
+  { "id": "fel-vand", "text": "Nästan! Tryck på biten för att vrida den, eller håll kvar för att vända den." },
+  { "id": "bra", "text": "Snyggt!" },
+  { "id": "klart", "text": "Alla kulor på plats!" },
+  { "id": "van", "text": "Vänd!" },
+  { "id": "van-las", "text": "Vänd låses upp på pussel fyra." },
+  { "id": "vart", "text": "Släpp biten på den vita asken!" },
+  { "id": "fast", "text": "Den biten sitter fast. Bygg runt den!" },
+  { "id": "hint", "text": "Titta, där kan en bit ligga!" },
+  { "id": "tillbaka", "text": "Biten är tillbaka i fickan." }
+]
