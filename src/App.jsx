@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  W, H, PIECES, pieceById, makePuzzle, tryPlace, rotate, mirror,
+  W, H, PIECES, pieceById, makePuzzle, tryPlace, rotate, mirror, FLIP_LEVEL,
   loadSave, writeSave, rightSound, wrongSound, winSound, tone, speak,
 } from './game.js';
 import { Board, PieceBalls } from './Board.jsx';
 import Kotten from './Kotten.jsx';
 
-const HOWTO = 'Tryck på en bit, vrid eller vänd om du vill, och tryck på asken där biten ska ligga. Fyll alla hål!';
+const HOWTO = 'Dra bitarna till den vita asken med fingret. Tryck på en bit för att vrida den. Fyll alla hål!';
+const FLIP_TIP = 'Håll fingret kvar på en bit för att vända den.';
 
 export default function App() {
   const [save, setSave] = useState(loadSave);
@@ -20,8 +21,12 @@ export default function App() {
   const [flash, setFlash] = useState(null);
   const [mood, setMood] = useState('glad');
   const [hintsUsed, setHintsUsed] = useState(0);
+  const [drag, setDrag] = useState(null);     // {id, x, y, cell} – biten som följer fingret
+  const [holding, setHolding] = useState(null);
   const fails = useRef(0);
   const timers = useRef({});
+  const dragRef = useRef(null);
+  const boardRef = useRef(null);
 
   const later = (name, fn, ms) => {
     clearTimeout(timers.current[name]);
@@ -39,12 +44,18 @@ export default function App() {
     setPuzzle(p);
     setPlaced({});
     setShapes(Object.fromEntries(p.hidden.map(id => [id, pieceById[id].cells])));
-    setSel(null); setHint(new Set()); setFlash(null);
+    setSel(null); setHint(new Set()); setFlash(null); setDrag(null); setHolding(null);
     setHintsUsed(0); fails.current = 0; setMood('glad');
-    setMsg({ text: 'De prickade bitarna sitter fast. Lägg resten själv!', kind: '' });
+    setMsg({
+      text: level === FLIP_LEVEL
+        ? 'Nu kan du vända bitar! Håll fingret kvar på en bit. ⇄'
+        : 'De prickade bitarna sitter fast. Dra resten till asken!',
+      kind: '',
+    });
     setScreen('play');
   }
 
+  const allowFlip = !!puzzle?.allowFlip;
   const lockedIds = puzzle ? PIECES.filter(p => !puzzle.hidden.includes(p.id)).map(p => p.id) : [];
   const cells = Array(W * H).fill(null);
   if (puzzle) {
@@ -62,7 +73,20 @@ export default function App() {
     later('hint', () => setHint(new Set()), 2600);
   }
 
-  function onTap(x, y) {
+  // Skärmkoordinater -> brädruta (tar hänsyn för SVG:ns viewBox och letterboxing).
+  function boardCellAt(cx, cy) {
+    const svg = boardRef.current?.querySelector('svg');
+    if (!svg) return { x: null, y: null, scale: 1 };
+    const r = svg.getBoundingClientRect();
+    const vw = W * 40 + 16, vh = H * 40 + 16;
+    const scale = Math.min(r.width / vw, r.height / vh) || 1;
+    const ox = r.left + (r.width - vw * scale) / 2 + 8 * scale;
+    const oy = r.top + (r.height - vh * scale) / 2 + 8 * scale;
+    const x = Math.floor((cx - ox) / (40 * scale)), y = Math.floor((cy - oy) / (40 * scale));
+    return { x: x >= 0 && x < W ? x : null, y: y >= 0 && y < H ? y : null, scale };
+  }
+
+  function onTap(x, y, id = sel) {
     const i = y * W + x, c = cells[i];
     if (c) {
       if (c.locked) { say('Den biten sitter fast – bygg runt den!', ''); tone([[330, .1]], save.sound); return; }
@@ -72,19 +96,19 @@ export default function App() {
       say('Biten är tillbaka i fickan.', '');
       return;
     }
-    if (!sel) { say('Välj en bit först – tryck på den under asken.', ''); return; }
+    if (!id) { say('Dra en bit till asken – eller tryck på en bit och sen på asken.', ''); return; }
     const occupied = new Set(cells.map((v, j) => (v ? j : -1)).filter(j => j >= 0));
-    const abs = tryPlace(shapes[sel], x, y, occupied);
+    const abs = tryPlace(shapes[id], x, y, occupied);
     if (!abs) {
       fails.current++;
       wrongSound(save.sound);
       setFlash(i); later('flash', () => setFlash(null), 600);
       setMood('fel'); later('mood', () => setMood('glad'), 1200);
-      say('Nästan! ✗ Prova att vrida ↻ eller vända ⇄ på biten.', 'bad');
-      if (fails.current % 3 === 0) showHint(sel, true);
+      say('Nästan! ✗ Tryck på biten för att vrida ↻' + (allowFlip ? ', eller håll kvar för att vända ⇄.' : '.'), 'bad');
+      if (fails.current % 3 === 0) showHint(id, true);
       return;
     }
-    const next = { ...placed, [sel]: abs };
+    const next = { ...placed, [id]: abs };
     setPlaced(next);
     setSel(null);
     rightSound(save.sound);
@@ -101,6 +125,58 @@ export default function App() {
     }
   }
 
+  // ---- dra med fingret: tryck = vrid, håll kvar = vänd, dra = lägg ----
+  function onPieceDown(e, id) {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = { id, pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, flipped: false };
+    setSel(id);
+    setHolding(id);
+    later('hold', () => {
+      const d = dragRef.current;
+      if (!d || d.id !== id || d.moved) return;
+      d.flipped = true;
+      setHolding(null);
+      if (allowFlip) {
+        setShapes(s => ({ ...s, [id]: mirror(s[id]) }));
+        tone([[500, .08], [400, .08]], save.sound);
+        say('Vänd! ⇄', 'good');
+      } else {
+        tone([[330, .1]], save.sound);
+        say(`Vänd ⇄ låses upp på pussel ${FLIP_LEVEL}. Just nu: vrid genom att tryck!`, '');
+      }
+    }, 450);
+  }
+  function onPieceMove(e) {
+    const d = dragRef.current;
+    if (!d || e.pointerId !== d.pointerId) return;
+    if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 10) {
+      d.moved = true;
+      clearTimeout(timers.current.hold);
+      setHolding(null);
+    }
+    if (d.moved) {
+      const { scale } = boardCellAt(e.clientX, e.clientY);
+      setDrag({ id: d.id, x: e.clientX, y: e.clientY, cell: 40 * scale });
+    }
+  }
+  function endDrag(e, cancelled) {
+    const d = dragRef.current;
+    if (!d || e.pointerId !== d.pointerId) return;
+    clearTimeout(timers.current.hold);
+    dragRef.current = null;
+    setHolding(null); setDrag(null);
+    if (cancelled || d.flipped) return;
+    if (d.moved) {
+      const { x, y } = boardCellAt(e.clientX, e.clientY);
+      if (x == null || y == null) { say('Släpp biten på den vita asken!', ''); return; }
+      onTap(x, y, d.id);
+    } else {
+      setShapes(s => ({ ...s, [d.id]: rotate(s[d.id]) }));
+      tone([[520, .06]], save.sound);
+    }
+  }
+
   const toggleSound = () => {
     const s = { ...save, sound: !save.sound };
     setSave(s); writeSave(s);
@@ -108,6 +184,7 @@ export default function App() {
   };
   const levelName = n => (n > 9 ? `Mästarpussel ${n - 9}` : `Pussel ${n}`);
   const starsWin = Math.max(1, 3 - hintsUsed);
+  const helpText = HOWTO + (save.level >= FLIP_LEVEL ? ' ' + FLIP_TIP : '');
 
   if (screen === 'start') return (
     <main className="game center">
@@ -120,8 +197,8 @@ export default function App() {
         <button className="chip" onClick={toggleSound} aria-label="Ljud på eller av">{save.sound ? '🔊 Ljud på' : '🔇 Ljud av'}</button>
       </div>
       <p className="howto">
-        {HOWTO}
-        <button className="chip" onClick={() => speak(HOWTO)} aria-label="Läs upp instruktionen">🗣️</button>
+        {helpText}
+        <button className="chip" onClick={() => speak(helpText)} aria-label="Läs upp instruktionen">🗣️</button>
       </p>
     </main>
   );
@@ -144,6 +221,17 @@ export default function App() {
     </main>
   );
 
+  const ghost = drag && (() => {
+    const cs = shapes[drag.id];
+    const w = (Math.max(...cs.map(c => c[0])) + 1) * drag.cell;
+    const h = (Math.max(...cs.map(c => c[1])) + 1) * drag.cell;
+    return (
+      <div className="ghost" style={{ left: drag.x - w / 2, top: drag.y - h / 2 - drag.cell * .6, width: w, height: h }}>
+        <PieceBalls cells={cs} color={pieceById[drag.id].color} u={drag.cell} />
+      </div>
+    );
+  })();
+
   return (
     <main className="game play">
       <header className="top">
@@ -157,20 +245,25 @@ export default function App() {
         <button className="chip" onClick={() => setScreen('start')} aria-label="Till startsidan">🏠</button>
       </header>
       <div className="area">
-        <div className="boardwrap">
+        <div className="boardwrap" ref={boardRef}>
           <Board cells={cells} hint={hint} flash={flash} onTap={onTap} W={W} H={H} />
         </div>
         <div className="side">
           <div className="controls">
-            <button className="chip" disabled={!sel} onClick={() => setShapes(s => ({ ...s, [sel]: rotate(s[sel]) }))}>↻ Vrid</button>
-            <button className="chip" disabled={!sel} onClick={() => setShapes(s => ({ ...s, [sel]: mirror(s[sel]) }))}>⇄ Vänd</button>
-            <button className="chip" onClick={() => speak('Välj en bit och tryck på asken där den ska ligga. Använd vrid och vänd om det behövs.')} aria-label="Läs upp hjälpen">🗣️</button>
+            <span className="tip">👆 Tryck = vrid ↻{allowFlip ? ' · Håll kvar = vänd ⇄' : ''}</span>
+            <button className="chip" onClick={() => speak('Dra en bit till asken. Tryck på biten för att vrida den.' + (allowFlip ? ' Håll fingret kvar för att vända den.' : ''))} aria-label="Läs upp hjälpen">🗣️</button>
           </div>
           <div className="traybox" role="listbox" aria-label="Bitar att lägga">
             {remaining.map(id => (
               <button key={id} role="option" aria-selected={sel === id}
-                className={`piece ${sel === id ? 'sel' : ''}`}
-                onClick={() => { setSel(id); tone([[520, .06]], save.sound); }}>
+                aria-label={`Bit ${id}: dra till asken, tryck för att vrida`}
+                className={`piece ${sel === id ? 'sel' : ''} ${drag?.id === id ? 'dragging' : ''} ${holding === id ? 'holding' : ''}`}
+                onPointerDown={e => onPieceDown(e, id)}
+                onPointerMove={onPieceMove}
+                onPointerUp={e => endDrag(e, false)}
+                onPointerCancel={e => endDrag(e, true)}
+                onContextMenu={e => e.preventDefault()}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(id); setShapes(s => ({ ...s, [id]: rotate(s[id]) })); } }}>
                 <PieceBalls cells={shapes[id]} color={pieceById[id].color} />
               </button>
             ))}
@@ -179,6 +272,7 @@ export default function App() {
         </div>
       </div>
       <p className={`msg ${msg.kind}`} aria-live="polite">{msg.text || ' '}</p>
+      {ghost}
     </main>
   );
 }

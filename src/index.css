@@ -70,11 +70,16 @@ h1 { font-size: clamp(24px, 5vmin, 40px); margin: 0; }
 @keyframes fadeout { from { opacity: 1; } to { opacity: 0; } }
 
 .side { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-.controls { display: flex; gap: 8px; }
+.controls { display: flex; gap: 8px; align-items: center; }
+.tip { flex: 1; color: var(--muted); font-weight: 600; font-size: clamp(12px, 2vmin, 15px); }
 .traybox { display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; }
-.piece { padding: 6px 8px; border-radius: 14px; border: 2px solid var(--line); display: grid; place-items: center; }
+.piece { padding: 6px 8px; border-radius: 14px; border: 2px solid var(--line); display: grid; place-items: center; touch-action: none; }
 .piece svg { width: clamp(40px, 8vmin, 84px); height: auto; display: block; }
 .piece.sel { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(240, 140, 46, .35); }
+.piece.dragging { opacity: .3; }
+.piece.holding { transform: scale(1.08); border-color: var(--accent); }
+.ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .95; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+.ghost svg { width: 100%; height: 100%; display: block; }
 .msg { margin: 6px 0 0; min-height: 1.5em; text-align: center; font-weight: 600; font-size: clamp(14px, 2.4vmin, 18px); }
 .msg.good { color: var(--good); }
 .msg.bad { color: var(--bad); }

@@ -44,6 +44,24 @@ for (const p of PIECES) {
 export const rotate = cs => norm(rot(cs));
 export const mirror = cs => norm(flip(cs));
 
+// Bara vridningar (ingen spegling) – används på de första nivåerna.
+export const ROT_ONLY = {};
+for (const p of PIECES) {
+  const seen = new Set(), list = [];
+  let cur = p.cells;
+  for (let r = 0; r < 4; r++) {
+    const n = norm(cur), k = key(n);
+    if (!seen.has(k)) { seen.add(k); list.push(n); }
+    cur = rot(cur);
+  }
+  ROT_ONLY[p.id] = list;
+}
+export const FLIP_LEVEL = 4; // vänd ⇄ låses upp här
+export const rotReachable = (id, absCells) => {
+  const k = key(norm(absCells));
+  return ROT_ONLY[id].some(o => key(o) === k);
+};
+
 function shuffle(a, rnd) {
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(rnd() * (i + 1));
@@ -83,13 +101,17 @@ export function solve(rnd = Math.random, cap = 25000) {
 export const hiddenCount = level => Math.min(3 + level, PIECES.length);
 
 export function makePuzzle(level, rnd = Math.random) {
+  const allowFlip = level >= FLIP_LEVEL;
   for (let tries = 0; tries < 60; tries++) {
     const grid = solve(rnd);
     if (!grid) continue;
     const solution = {}; // id -> absoluta rutor
     grid.forEach((id, i) => (solution[id] ||= []).push([i % W, Math.floor(i / W)]));
-    const hidden = new Set(shuffle(PIECES.map(p => p.id), rnd).slice(0, hiddenCount(level)));
-    return { solution, hidden: [...hidden], level };
+    // utan vänd: bara bitar vars lösningsläge nås med enbart vridning får bli gömda
+    const pool = PIECES.filter(p => allowFlip || rotReachable(p.id, solution[p.id])).map(p => p.id);
+    if (pool.length < hiddenCount(level)) continue;
+    const hidden = new Set(shuffle(pool, rnd).slice(0, hiddenCount(level)));
+    return { solution, hidden: [...hidden], level, allowFlip };
   }
   throw new Error('Kunde inte skapa pussel');
 }
