@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="sans-serif">
+  <defs>
+    <pattern id="holes" width="70" height="70" patternUnits="userSpaceOnUse" x="105" y="235">
+      <circle cx="35" cy="35" r="24" fill="#e7e1d4" stroke="rgba(0,0,0,.1)"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="#faf6ef"/>
+  <text x="600" y="88" text-anchor="middle" font-size="62" font-weight="bold" fill="#3b3428">Kottens kulpussel</text>
+  <text x="600" y="138" text-anchor="middle" font-size="29" fill="#8a8172">Lägg alla kulbitar i asken – klurigt och kul!</text>
+  <rect x="70" y="195" width="740" height="395" rx="30" fill="#ffffff" stroke="#e2dccf" stroke-width="3"/>
+  <rect x="105" y="235" width="700" height="350" fill="url(#holes)"/>
+  <g stroke-linecap="round">
+    <line x1="140" y1="550" x2="350" y2="550" stroke="#e5484d" stroke-width="26"/>
+    <line x1="140" y1="270" x2="140" y2="410" stroke="#0091ff" stroke-width="26"/>
+    <line x1="140" y1="410" x2="210" y2="410" stroke="#0091ff" stroke-width="26"/>
+    <line x1="350" y1="270" x2="490" y2="270" stroke="#30a46c" stroke-width="26"/>
+    <line x1="420" y1="270" x2="420" y2="340" stroke="#30a46c" stroke-width="26"/>
+    <line x1="490" y1="340" x2="560" y2="340" stroke="#ffc53d" stroke-width="26"/>
+    <line x1="560" y1="340" x2="560" y2="270" stroke="#ffc53d" stroke-width="26"/>
+    <line x1="560" y1="270" x2="630" y2="270" stroke="#ffc53d" stroke-width="26"/>
+    <line x1="630" y1="480" x2="770" y2="480" stroke="#6e56cf" stroke-width="26"/>
+  </g>
+  <g stroke="rgba(0,0,0,.25)" stroke-width="2">
+    <circle cx="140" cy="550" r="28" fill="#e5484d"/><circle cx="210" cy="550" r="28" fill="#e5484d"/>
+    <circle cx="280" cy="550" r="28" fill="#e5484d"/><circle cx="350" cy="550" r="28" fill="#e5484d"/>
+    <circle cx="140" cy="270" r="28" fill="#0091ff"/><circle cx="140" cy="340" r="28" fill="#0091ff"/>
+    <circle cx="140" cy="410" r="28" fill="#0091ff"/><circle cx="210" cy="410" r="28" fill="#0091ff"/>
+    <circle cx="350" cy="270" r="28" fill="#30a46c"/><circle cx="420" cy="270" r="28" fill="#30a46c"/>
+    <circle cx="490" cy="270" r="28" fill="#30a46c"/><circle cx="420" cy="340" r="28" fill="#30a46c"/>
+    <circle cx="490" cy="340" r="28" fill="#ffc53d"/><circle cx="560" cy="340" r="28" fill="#ffc53d"/>
+    <circle cx="560" cy="270" r="28" fill="#ffc53d"/><circle cx="630" cy="270" r="28" fill="#ffc53d"/>
+    <circle cx="630" cy="480" r="28" fill="#6e56cf"/><circle cx="700" cy="480" r="28" fill="#6e56cf"/>
+    <circle cx="770" cy="480" r="28" fill="#6e56cf"/>
+  </g>
+  <g fill="#fff" opacity=".55">
+    <circle cx="131" cy="540" r="8"/><circle cx="201" cy="540" r="8"/><circle cx="271" cy="540" r="8"/><circle cx="341" cy="540" r="8"/>
+    <circle cx="131" cy="260" r="8"/><circle cx="131" cy="330" r="8"/><circle cx="131" cy="400" r="8"/><circle cx="201" cy="400" r="8"/>
+    <circle cx="341" cy="260" r="8"/><circle cx="411" cy="260" r="8"/><circle cx="481" cy="260" r="8"/><circle cx="411" cy="330" r="8"/>
+    <circle cx="481" cy="330" r="8"/><circle cx="551" cy="330" r="8"/><circle cx="551" cy="260" r="8"/><circle cx="621" cy="260" r="8"/>
+    <circle cx="621" cy="470" r="8"/><circle cx="691" cy="470" r="8"/><circle cx="761" cy="470" r="8"/>
+  </g>
+  <g transform="translate(880,230) scale(2.7)">
+    <path d="M22 34 L16 8 L40 22 Z" fill="#f08c2e"/><path d="M78 34 L84 8 L60 22 Z" fill="#f08c2e"/>
+    <path d="M24 30 L20 14 L36 23 Z" fill="#ffc9a3"/><path d="M76 30 L80 14 L64 23 Z" fill="#ffc9a3"/>
+    <ellipse cx="50" cy="56" rx="36" ry="33" fill="#f79b4a"/>
+    <path d="M30 27 q4 6 0 10 M50 23 q3 6 0 11 M70 27 q-4 6 0 10" stroke="#d97316" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="36" cy="50" rx="4.5" ry="5.5" fill="#4a2c12"/><ellipse cx="64" cy="50" rx="4.5" ry="5.5" fill="#4a2c12"/>
+    <circle cx="37.5" cy="48" r="1.6" fill="#fff"/><circle cx="65.5" cy="48" r="1.6" fill="#fff"/>
+    <path d="M46 60 h8 l-4 5 Z" fill="#c9502e"/>
+    <path d="M40 68 q5 7 10 1 q5 6 10 -1" stroke="#4a2c12" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <g stroke="#d97316" stroke-width="2.5" stroke-linecap="round"><path d="M14 58 h14 M16 66 l12 -3"/><path d="M86 58 h-14 M84 66 l-12 -3"/></g>
+    <circle cx="28" cy="62" r="5" fill="#ff9d76" opacity=".7"/><circle cx="72" cy="62" r="5" fill="#ff9d76" opacity=".7"/>
+  </g>
+</svg>

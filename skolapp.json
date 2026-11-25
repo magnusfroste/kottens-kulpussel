@@ -1,0 +1,7 @@
+{
+  "description": "Klurigt logikspel där barnet lägger färgglada bitar av sammansatta kulor i en vit ask. Tränar rumsuppfattning, geometriska former och problemlösning – fler bitar läggs själv för varje nivå.",
+  "subject": "matte",
+  "age": "3-6",
+  "app_type": "spel",
+  "curriculum": ["MA.1-3.3.2", "MA.1-3.6.1"]
+}
