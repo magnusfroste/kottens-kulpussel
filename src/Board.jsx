@@ -28,12 +28,21 @@ function Links({ cells, idOf, colorOf, u, r }) {
   return lines;
 }
 
-export function Board({ cells, hint, flash, onTap, W, H }) {
+export function Board({ cells, hint, flash, onTap, W, H, cur, onCursor, onPlace }) {
   const filled = cells.map((c, i) => (c ? [i % W, Math.floor(i / W)] : null)).filter(Boolean);
   const idOf = (x, y) => cells[y * W + x]?.id;
   const colorOf = (x, y) => cells[y * W + x]?.color;
+  const keys = {
+    ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
+  };
   return (
-    <svg className="board" viewBox={`-8 -8 ${W * U + 16} ${H * U + 16}`} role="application" aria-label="Pusselbrädet">
+    <svg className="board" viewBox={`-8 -8 ${W * U + 16} ${H * U + 16}`} role="application"
+      aria-label={`Pusselbrädet. Piltangenter flyttar markören, Enter lägger den valda biten på ${cur ? `rad ${cur.y + 1}, kolumn ${cur.x + 1}` : 'markören'}.`}
+      tabIndex={0}
+      onKeyDown={e => {
+        if (keys[e.key]) { e.preventDefault(); onCursor(keys[e.key][0], keys[e.key][1]); }
+        else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPlace(); }
+      }}>
       <rect x="-8" y="-8" width={W * U + 16} height={H * U + 16} rx="22" className="tray" />
       {Array.from({ length: W * H }, (_, i) => {
         const x = (i % W + .5) * U, y = (Math.floor(i / W) + .5) * U;
@@ -44,6 +53,10 @@ export function Board({ cells, hint, flash, onTap, W, H }) {
         const c = cells[y * W + x];
         return <Ball key={`${x},${y}`} x={(x + .5) * U} y={(y + .5) * U} r={16.5} color={c.color} locked={c.locked} />;
       })}
+      {cur && (
+        <rect x={cur.x * U + 2} y={cur.y * U + 2} width={U - 4} height={U - 4} rx="10"
+          fill="none" stroke="#f08c2e" strokeWidth="3" strokeDasharray="6 4" />
+      )}
       {[...hint].map(i => (
         <circle key={i} cx={(i % W + .5) * U} cy={(Math.floor(i / W) + .5) * U} r="17" className="hint-ring" />
       ))}

@@ -153,31 +153,26 @@ export const rightSound = on => tone([[660, .12], [880, .2]], on);
 export const wrongSound = on => tone([[220, .25]], on);
 export const winSound = on => tone([[523, .12], [659, .12], [784, .12], [1047, .35]], on);
 
-export function speak(text) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'sv-SE'; u.rate = 0.9;
-  speechSynthesis.speak(u);
-}
-
-// Anonym räkning av hur appen används (kotten.js på skolappar.com).
+// Anonym räkning av hur appen används (kotten.js på skolappar.org).
 export function track(name, value) {
   try { window.skolappar?.event(name, value); } catch {}
 }
 
-// Inspelade svenska repliker (public/ljud/<id>.mp3). Reserv: webbläsarens röst.
+// Inspelade svenska repliker (public/ljud/<id>.mp3). Ingen talsyntes – inte ens som reserv:
+// saknas filen blir repliken helt enkelt inte uppläst, texten står på skärmen.
 let currentAudio;
-export function playLine(id, fallback = '') {
-  if (typeof window === 'undefined') return;
+let voiceOn = true;
+export function setVoice(on) {
+  voiceOn = on;
+  if (!on && currentAudio) { currentAudio.pause(); currentAudio = null; }
+}
+export function playLine(id) {
+  if (typeof window === 'undefined' || !voiceOn || !id) return;
   const base = (import.meta.env && import.meta.env.BASE_URL) || './';
   try {
     if (currentAudio) currentAudio.pause();
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
     const a = new Audio(`${base}ljud/${id}.mp3`);
     currentAudio = a;
-    a.play().catch(() => { if (fallback) speak(fallback); });
-  } catch {
-    if (fallback) speak(fallback);
-  }
+    a.play().catch(() => {});
+  } catch { /* ingen uppläsning: texten finns kvar */ }
 }

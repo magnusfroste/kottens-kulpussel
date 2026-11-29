@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   W, H, PIECES, pieceById, makePuzzle, tryPlace, rotate, mirror, FLIP_LEVEL,
-  loadSave, writeSave, rightSound, wrongSound, winSound, tone, playLine, track,
+  loadSave, writeSave, rightSound, wrongSound, winSound, tone, playLine, setVoice, track,
 } from './game.js';
 import { Board, PieceBalls } from './Board.jsx';
 import Kotten from './Kotten.jsx';
@@ -23,6 +23,7 @@ export default function App() {
   const [hintsUsed, setHintsUsed] = useState(0);
   const [drag, setDrag] = useState(null);     // {id, x, y, cell} – biten som följer fingret
   const [holding, setHolding] = useState(null);
+  const [cur, setCur] = useState(null);       // tangentbordsmarkör på brädet
   const fails = useRef(0);
   const timers = useRef({});
   const dragRef = useRef(null);
@@ -33,6 +34,7 @@ export default function App() {
     timers.current[name] = setTimeout(fn, ms);
   };
   useEffect(() => () => Object.values(timers.current).forEach(clearTimeout), []);
+  useEffect(() => setVoice(save.sound), [save.sound]);
 
   const say = (text, kind = '') => {
     setMsg({ text, kind });
@@ -137,6 +139,7 @@ export default function App() {
   // ---- dra med fingret: tryck = vrid, håll kvar = vänd, dra = lägg ----
   function onPieceDown(e, id) {
     e.preventDefault();
+    e.currentTarget.focus();
     e.currentTarget.setPointerCapture(e.pointerId);
     dragRef.current = { id, pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, flipped: false };
     setSel(id);
@@ -209,7 +212,7 @@ export default function App() {
       </div>
       <p className="howto">
         {helpText}
-        <button className="chip" onClick={() => playLine(save.level >= FLIP_LEVEL ? 'hjalp' : 'hur', helpText)} aria-label="Läs upp instruktionen">🗣️</button>
+        <button className="chip" onClick={() => playLine(save.level >= FLIP_LEVEL ? 'hjalp' : 'hur')} aria-label="Läs upp instruktionen">🗣️</button>
       </p>
     </main>
   );
@@ -246,35 +249,53 @@ export default function App() {
   return (
     <main className="game play">
       <header className="top">
-        <Kotten mood={mood} size={48} />
         <div className="status">
           <strong>{levelName(puzzle.level)}</strong>
           <span>Kvar: {remaining.length} bitar</span>
         </div>
-        <button className="chip" onClick={() => { showHint(sel || remaining[0]); say('Titta – där kan en bit ligga!', ''); playLine('hint'); }}>💡 Ledtråd</button>
+        <button className="chip" onClick={() => { const id = sel || remaining[0]; setSel(id); showHint(id); say('Titta – där kan biten ligga!', ''); playLine('hint'); }}>💡 Ledtråd</button>
         <button className="chip" onClick={toggleSound} aria-label="Ljud på eller av">{save.sound ? '🔊' : '🔇'}</button>
         <button className="chip" onClick={() => setScreen('start')} aria-label="Till startsidan">🏠</button>
+        <Kotten mood={mood} size={44} />
       </header>
       <div className="area">
         <div className="boardwrap" ref={boardRef}>
-          <Board cells={cells} hint={hint} flash={flash} onTap={onTap} W={W} H={H} />
+          <Board cells={cells} hint={hint} flash={flash} onTap={onTap} W={W} H={H}
+            cur={cur}
+            onCursor={(dx, dy) => setCur(c => {
+              const p = c || { x: 0, y: 0 };
+              return { x: Math.min(W - 1, Math.max(0, p.x + dx)), y: Math.min(H - 1, Math.max(0, p.y + dy)) };
+            })}
+            onPlace={() => { const p = cur || { x: 0, y: 0 }; setCur(p); onTap(p.x, p.y); }} />
         </div>
         <div className="side">
           <div className="controls">
             <span className="tip">👆 Tryck = vrid ↻{allowFlip ? ' · Håll kvar = vänd ⇄' : ''}</span>
             <button className="chip" onClick={() => playLine(allowFlip ? 'hjalp' : 'hur')} aria-label="Läs upp hjälpen">🗣️</button>
           </div>
-          <div className="traybox" role="listbox" aria-label="Bitar att lägga">
+          <div className="traybox" role="group" aria-label="Bitar att lägga">
             {remaining.map(id => (
-              <button key={id} role="option" aria-selected={sel === id}
-                aria-label={`Bit ${id}: dra till asken, tryck för att vrida`}
+              <button key={id} aria-pressed={sel === id}
+                aria-label={`Bit ${id}: dra till asken, tryck för att vrida${allowFlip ? ', håll kvar för att vända' : ''}`}
                 className={`piece ${sel === id ? 'sel' : ''} ${drag?.id === id ? 'dragging' : ''} ${holding === id ? 'holding' : ''}`}
                 onPointerDown={e => onPieceDown(e, id)}
                 onPointerMove={onPieceMove}
                 onPointerUp={e => endDrag(e, false)}
                 onPointerCancel={e => endDrag(e, true)}
-                onContextMenu={e => e.preventDefault()}
-                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(id); setShapes(s => ({ ...s, [id]: rotate(s[id]) })); } }}>
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSel(id);
+                    setShapes(s => ({ ...s, [id]: rotate(s[id]) }));
+                    tone([[520, .06]], save.sound);
+                  } else if ((e.key === 'f' || e.key === 'F') && allowFlip) {
+                    e.preventDefault();
+                    setSel(id);
+                    setShapes(s => ({ ...s, [id]: mirror(s[id]) }));
+                    tone([[500, .08], [400, .08]], save.sound);
+                  }
+                }}
+                onContextMenu={e => e.preventDefault()}>
                 <PieceBalls cells={shapes[id]} color={pieceById[id].color} />
               </button>
             ))}
