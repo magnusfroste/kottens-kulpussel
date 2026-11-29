@@ -214,6 +214,7 @@ export default function App() {
         {helpText}
         <button className="chip" onClick={() => playLine(save.level >= FLIP_LEVEL ? 'hjalp' : 'hur')} aria-label="Läs upp instruktionen">🗣️</button>
       </p>
+      <p className="credit">Röst: Alma (Piper, CC BY 4.0)</p>
     </main>
   );
 
