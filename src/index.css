@@ -95,3 +95,6 @@ h1 { font-size: clamp(24px, 5vmin, 40px); margin: 0; }
   .area { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) clamp(200px, 30vw, 340px); }
   .side { overflow: hidden; }
 }
+
+/* Skolappar's Kotten home button sits in the top-left corner: the board starts below its 80 × 80 px */
+.top { min-height: 58px; }
