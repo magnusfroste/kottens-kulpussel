@@ -98,3 +98,10 @@ h1 { font-size: clamp(24px, 5vmin, 40px); margin: 0; }
 
 /* Skolappar's Kotten home button sits in the top-left corner: the board starts below its 80 × 80 px */
 .top { min-height: 58px; }
+
+/* Phones: the level name and "Kvar: N bitar" get a row of their own under the buttons, so they are not squeezed */
+@media (max-width: 520px) {
+  .top { flex-wrap: wrap; row-gap: 2px; }
+  .top .status { order: 2; flex-basis: 100%; flex-direction: row; gap: 10px; align-items: baseline; }
+  .top > .chip:first-of-type { margin-left: auto; }
+}
