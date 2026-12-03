@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   W, H, PIECES, pieceById, makePuzzle, tryPlace, rotate, mirror, FLIP_LEVEL,
-  loadSave, writeSave, rightSound, wrongSound, winSound, tone, playLine, setVoice, track,
+  loadSave, writeSave, rightSound, wrongSound, winSound, tone, playLine, setVoice, stopVoice, track,
 } from './game.js';
 import { Board, PieceBalls } from './Board.jsx';
 import Kotten from './Kotten.jsx';
@@ -202,7 +202,6 @@ export default function App() {
 
   if (screen === 'start') return (
     <main className="game center">
-      <Kotten mood="glad" size={130} />
       <h1>Kottens kulpussel</h1>
       <p className="intro">Lägg alla kulbitar i den vita asken. Klurigt – och kul!</p>
       <button className="big" onClick={() => startGame(save.level)}>▶ Spela {levelName(save.level)}</button>
@@ -220,7 +219,7 @@ export default function App() {
 
   if (screen === 'win') return (
     <main className="game center">
-      <Kotten mood="stjarna" size={150} />
+      <Kotten size={72} />
       <h1>Du klarade pusslet!</h1>
       <div className="winstars" aria-label={`${starsWin} stjärnor`}>
         {[1, 2, 3].map(n => <span key={n} className={n <= starsWin ? 'on' : ''}>★</span>)}
@@ -231,7 +230,7 @@ export default function App() {
       </button>
       <div className="row">
         <button className="chip" onClick={() => startGame(save.level)}>↻ Ett nytt likadant</button>
-        <button className="chip" onClick={() => setScreen('start')}>🏠 Hem</button>
+        <button className="chip" onClick={() => { stopVoice(); setScreen('start'); }}>🏠 Hem</button>
       </div>
     </main>
   );
@@ -256,8 +255,7 @@ export default function App() {
         </div>
         <button className="chip" onClick={() => { const id = sel || remaining[0]; setSel(id); showHint(id); say('Titta – där kan biten ligga!', ''); playLine('hint'); }}>💡 Ledtråd</button>
         <button className="chip" onClick={toggleSound} aria-label="Ljud på eller av">{save.sound ? '🔊' : '🔇'}</button>
-        <button className="chip" onClick={() => setScreen('start')} aria-label="Till startsidan">🏠</button>
-        <Kotten mood={mood} size={44} />
+        <button className="chip" onClick={() => { stopVoice(); setScreen('start'); }} aria-label="Till startsidan">🏠</button>
       </header>
       <div className="area">
         <div className="boardwrap" ref={boardRef}>

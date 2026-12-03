@@ -160,19 +160,48 @@ export function track(name, value) {
 
 // Inspelade svenska repliker (public/ljud/<id>.mp3). Ingen talsyntes – inte ens som reserv:
 // saknas filen blir repliken helt enkelt inte uppläst, texten står på skärmen.
-let currentAudio;
+// Kö: en replik klipps aldrig av. Kommer en ny medan en hörs väntar den på sin tur; högst 2
+// väntar (den äldsta släpps) och samma replik ställs inte i kö två gånger i rad. stopVoice()
+// (hem, ljud av) stoppar och tömmer kön.
+let currentAudio = null;
+let currentId = null;
+let startedAt = 0;
+let queue = [];
 let voiceOn = true;
+export function stopVoice() {
+  queue = [];
+  if (currentAudio) { try { currentAudio.pause(); } catch {} }
+  currentAudio = null; currentId = null;
+}
 export function setVoice(on) {
   voiceOn = on;
-  if (!on && currentAudio) { currentAudio.pause(); currentAudio = null; }
+  if (!on) stopVoice();
+}
+function idle() {
+  const a = currentAudio;
+  return !a || a.ended || (a.paused && Date.now() - startedAt > 1000);
+}
+function startLine(id) {
+  const base = (import.meta.env && import.meta.env.BASE_URL) || './';
+  try {
+    const a = new Audio(`${base}ljud/${id}.mp3`);
+    currentAudio = a; currentId = id; startedAt = Date.now();
+    const next = () => {
+      if (currentAudio !== a) return;
+      currentAudio = null; currentId = null;
+      const n = queue.shift();
+      if (n) startLine(n);
+    };
+    a.addEventListener('ended', next);
+    a.addEventListener('error', next);
+    a.play().catch(() => setTimeout(next, 0));
+  } catch { /* ingen uppläsning: texten finns kvar */ }
 }
 export function playLine(id) {
   if (typeof window === 'undefined' || !voiceOn || !id) return;
-  const base = (import.meta.env && import.meta.env.BASE_URL) || './';
-  try {
-    if (currentAudio) currentAudio.pause();
-    const a = new Audio(`${base}ljud/${id}.mp3`);
-    currentAudio = a;
-    a.play().catch(() => {});
-  } catch { /* ingen uppläsning: texten finns kvar */ }
+  if (idle()) { queue = []; startLine(id); return; }
+  const last = queue.length ? queue[queue.length - 1] : currentId;
+  if (last === id) return;
+  queue.push(id);
+  if (queue.length > 2) queue.shift();
 }
