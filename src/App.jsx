@@ -213,7 +213,7 @@ export default function App() {
         {helpText}
         <button className="chip" onClick={() => playLine(save.level >= FLIP_LEVEL ? 'hjalp' : 'hur')} aria-label="Läs upp instruktionen">🗣️</button>
       </p>
-      <p className="rostkredit"><a href="larare.html#rosten">Röst: OmniVoice · CC BY-NC</a></p>
+      <p className="rostkredit"><a href="larare.html#rosten">Röst: OmniVoice · CC BY-NC</a> · <a href="https://www.skolappar.org/app/kottens-kulpussel">Skolappar</a></p>
     </main>
   );
 
